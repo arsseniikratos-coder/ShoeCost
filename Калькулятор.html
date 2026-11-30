@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShoeCost — калькулятор обувной фабрики</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f4f8;
+    color: #263247;
+}
+
+header {
+    background: #182b49;
+    color: white;
+    padding: 25px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+}
+
+header p {
+    margin: 0;
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 950px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+}
+
+h2 {
+    margin-top: 0;
+    color: #182b49;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #3478db;
+}
+
+.buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+}
+
+button {
+    padding: 13px 22px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.calculate {
+    background: #2563eb;
+    color: white;
+}
+
+.reset {
+    background: #e2e8f0;
+    color: #263247;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.results {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.result {
+    background: #edf4ff;
+    padding: 18px;
+    border-radius: 10px;
+}
+
+.result span {
+    display: block;
+    color: #52647c;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.result strong {
+    font-size: 23px;
+    color: #174ea6;
+}
+
+.error {
+    color: #dc2626;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+#estimate {
+    white-space: pre-wrap;
+    background: #f8fafc;
+    padding: 18px;
+    border-radius: 8px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.download {
+    background: #15803d;
+    color: white;
+    margin-top: 15px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 20px;
+}
+
+@media(max-width: 600px) {
+    .grid, .results {
+        grid-template-columns: 1fr;
+    }
+
+    .container {
+        padding: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>👟 ShoeCost</h1>
+    <p>Калькулятор себестоимости производства обуви</p>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Параметры производства</h2>
+
+        <div class="grid">
+            <div>
+                <label for="product">Вид обуви</label>
+                <select id="product">
+                    <option value="sneakers">Кроссовки</option>
+                    <option value="boots">Ботинки</option>
+                    <option value="sandals">Сандалии</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="quantity">Количество пар</label>
+                <input type="number" id="quantity" min="1" step="1" value="100">
+            </div>
+
+            <div>
+                <label for="materials">Материалы (руб./пара)</label>
+                <input type="number" id="materials" min="0" step="0.01" value="1800">
+            </div>
+
+            <div>
+                <label for="hardware">Фурнитура (руб./пара)</label>
+                <input type="number" id="hardware" min="0" step="0.01" value="450">
+            </div>
+
+            <div>
+                <label for="labor">Работа (руб./пара)</label>
+                <input type="number" id="labor" min="0" step="0.01" value="900">
+            </div>
+
+            <div>
+                <label for="extra">Дополнительные расходы (руб./партию)</label>
+                <input type="number" id="extra" min="0" step="0.01" value="0">
+            </div>
+
+            <div>
+                <label for="markup">Наценка (%)</label>
+                <input type="number" id="markup" min="0" step="0.01" value="30">
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="calculate" onclick="calculate()">Рассчитать стоимость</button>
+            <button class="reset" onclick="resetForm()">Сбросить</button>
+        </div>
+
+        <div class="error" id="error"></div>
+    </div>
+
+    <div class="card">
+        <h2>Результаты расчёта</h2>
+
+        <div class="results">
+            <div class="result">
+                <span>Себестоимость одной пары</span>
+                <strong id="unitCost">0 ₽</strong>
+            </div>
+
+            <div class="result">
+                <span>Себестоимость партии</span>
+                <strong id="totalCost">0 ₽</strong>
+            </div>
+
+            <div class="result">
+                <span>Цена реализации одной пары</span>
+                <strong id="sellingUnit">0 ₽</strong>
+            </div>
+
+            <div class="result">
+                <span>Стоимость реализации партии</span>
+                <strong id="sellingTotal">0 ₽</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Подробная смета</h2>
+        <div id="estimate">Нажмите «Рассчитать стоимость», чтобы сформировать смету.</div>
+        <button class="download" onclick="downloadEstimate()">
+            Скачать смету (.txt)
+        </button>
+    </div>
+
+</div>
+
+<footer>
+    ShoeCost © 2026 | Учебный проект обувной фабрики
+</footer>
+
+<script>
+const products = {
+    sneakers: {
+        materials: 1800,
+        hardware: 450,
+        labor: 900
+    },
+    boots: {
+        materials: 2400,
+        hardware: 650,
+        labor: 1200
+    },
+    sandals: {
+        materials: 900,
+        hardware: 300,
+        labor: 500
+    }
+};
+
+let currentEstimate = "";
+
+const productSelect = document.getElementById("product");
+
+productSelect.addEventListener("change", function() {
+    const selected = products[this.value];
+
+    document.getElementById("materials").value = selected.materials;
+    document.getElementById("hardware").value = selected.hardware;
+    document.getElementById("labor").value = selected.labor;
+
+    calculate();
+});
+
+function money(value) {
+    return value.toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) + " ₽";
+}
+
+function calculate() {
+    const error = document.getElementById("error");
+    error.textContent = "";
+    currentEstimate = "";
+
+    const quantityValue = document.getElementById("quantity").value;
+    const quantity = Number(quantityValue);
+
+    const materialsValue = document.getElementById("materials").value;
+    const hardwareValue = document.getElementById("hardware").value;
+    const laborValue = document.getElementById("labor").value;
+    const extraValue = document.getElementById("extra").value;
+    const markupValue = document.getElementById("markup").value;
+
+    const fields = [
+        quantityValue,
+        materialsValue,
+        hardwareValue,
+        laborValue,
+        extraValue,
+        markupValue
+    ];
+
+    if (fields.some(value => value.trim() === "")) {
+        error.textContent = "Заполните все поля.";
+        return;
+    }
+
+    const materials = Number(materialsValue);
+    const hardware = Number(hardwareValue);
+    const labor = Number(laborValue);
+    const extra = Number(extraValue);
+    const markup = Number(markupValue);
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+        error.textContent = "Количество пар должно быть положительным целым числом.";
+        return;
+    }
+
+    if (![materials, hardware, labor, extra, markup].every(
+        value => Number.isFinite(value) && value >= 0
+    )) {
+        error.textContent = "Расходы и наценка должны быть неотрицательными числами.";
+        return;
+    }
+
+    const productName =
+        productSelect.options[productSelect.selectedIndex].text;
+
+    const costPerPair = materials + hardware + labor;
+    const totalCost = quantity * costPerPair + extra;
+    const unitCost = totalCost / quantity;
+
+    const sellingTotal = totalCost * (1 + markup / 100);
+    const sellingUnit = sellingTotal / quantity;
+
+    document.getElementById("unitCost").textContent = money(unitCost);
+    document.getElementById("totalCost").textContent = money(totalCost);
+    document.getElementById("sellingUnit").textContent = money(sellingUnit);
+    document.getElementById("sellingTotal").textContent = money(sellingTotal);
+
+    currentEstimate =
+`СМЕТА ПРОИЗВОДСТВА ОБУВИ — ShoeCost
+
+Вид обуви: ${productName}
+Количество пар: ${quantity}
+
+РАСХОДЫ:
+Материалы на пару: ${money(materials)}
+Фурнитура на пару: ${money(hardware)}
+Работа на пару: ${money(labor)}
+Дополнительные расходы на партию: ${money(extra)}
+
+РАСЧЁТ:
+Производственная себестоимость пары: ${money(costPerPair)}
+Себестоимость партии: ${money(totalCost)}
+Себестоимость одной пары с учётом дополнительных расходов: ${money(unitCost)}
+
+Наценка: ${markup}%
+
+РЕЗУЛЬТАТ:
+Цена реализации одной пары: ${money(sellingUnit)}
+Стоимость реализации партии: ${money(sellingTotal)}
+
+Формула:
+Себестоимость партии = количество × (материалы + фурнитура + работа) + дополнительные расходы
+
+Стоимость реализации партии = себестоимость партии × (1 + наценка / 100)
+`;
+
+    document.getElementById("estimate").textContent = currentEstimate;
+}
+
+function resetForm() {
+    productSelect.value = "sneakers";
+    document.getElementById("quantity").value = 100;
+    document.getElementById("materials").value = 1800;
+    document.getElementById("hardware").value = 450;
+    document.getElementById("labor").value = 900;
+    document.getElementById("extra").value = 0;
+    document.getElementById("markup").value = 30;
+
+    document.getElementById("error").textContent = "";
+    document.getElementById("estimate").textContent =
+        "Нажмите «Рассчитать стоимость», чтобы сформировать смету.";
+
+    currentEstimate = "";
+
+    ["unitCost", "totalCost", "sellingUnit", "sellingTotal"]
+        .forEach(id => {
+            document.getElementById(id).textContent = "0 ₽";
+        });
+}
+
+function downloadEstimate() {
+    if (!currentEstimate) {
+        document.getElementById("error").textContent =
+            "Сначала выполните расчёт.";
+        return;
+    }
+
+    const blob = new Blob([currentEstimate], {
+        type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "ShoeCost_smeta.txt";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
